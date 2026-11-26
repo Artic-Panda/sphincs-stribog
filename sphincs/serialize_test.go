@@ -77,8 +77,10 @@ func TestSphincsPlusSerialization(t *testing.T) {
 }
 
 func noError(t *testing.T, err error) {
+	t.Helper()
+
 	if err != nil {
-		t.Errorf(err.Error())
+		t.Fatal(err)
 	}
 }
 
