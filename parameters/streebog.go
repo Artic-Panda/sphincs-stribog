@@ -31,3 +31,39 @@ func MakeSphincsPlusStreebog256fSimple(
 
 	return params
 }
+
+func MakeSphincsPlusStreebog512fSimple(
+	randomize bool,
+) *Parameters {
+
+	// n = 64 байта (512 бит).
+	// Остальные параметры сохраняются.
+	params := MakeSphincsPlus(
+		64, // n
+		16, // w
+		68, // h
+		17, // d
+		35, // k
+		9,  // a
+		"SHAKE256-simple",
+		randomize,
+	)
+
+	// Расчет длины дайджеста сообщения.
+	mdLen := (params.K*params.A + 7) / 8
+
+	treeLen := (params.H -
+		params.H/params.D + 7) / 8
+
+	leafLen := (params.H/params.D + 7) / 8
+
+	m := mdLen + treeLen + leafLen
+
+	// Замена исходной хеширующей конструкции.
+	params.Tweak = &tweakable.Streebog512Tweak{
+		N:                   params.N,
+		MessageDigestLength: m,
+	}
+
+	return params
+}
