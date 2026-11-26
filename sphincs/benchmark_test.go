@@ -4,6 +4,8 @@ import (
 	"testing"
 
 	"github.com/kasperdi/SPHINCSPLUS-golang/parameters"
+
+	"runtime"
 )
 
 func benchmarkSign(b *testing.B, params *parameters.Parameters) {
@@ -33,5 +35,18 @@ func BenchmarkStreebog256Sign(b *testing.B) {
 
 func BenchmarkStreebog512Sign(b *testing.B) {
 	params := parameters.MakeSphincsPlusStreebog512fSimple(true)
+	benchmarkSign(b, params)
+}
+
+func BenchmarkStreebog512ParallelSign(b *testing.B) {
+
+	workers := runtime.GOMAXPROCS(0)
+
+	params :=
+		parameters.MakeSphincsPlusStreebog512fParallel(
+			true,
+			workers,
+		)
+
 	benchmarkSign(b, params)
 }

@@ -28,6 +28,14 @@ func chain(params *parameters.Parameters, X []byte, startIndex int, steps int, P
 
 // WOTS+ public key generation
 func Wots_PKgen(params *parameters.Parameters, SKseed []byte, PKseed []byte, adrs *address.ADRS) []byte {
+	if params.Workers > 1 {
+		return wotsPKgenParallel(
+			params,
+			SKseed,
+			PKseed,
+			adrs,
+		)
+	}
 	// Make a copy of adrs
 	wotspkADRS := adrs.Copy()
 

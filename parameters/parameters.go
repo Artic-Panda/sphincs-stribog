@@ -21,6 +21,7 @@ type Parameters struct {
 	Len1      int
 	Len2      int
 	Len       int
+	Workers   int
 }
 
 // SHA256-robust and N = 32
