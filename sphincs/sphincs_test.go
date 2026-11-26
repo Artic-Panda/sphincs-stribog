@@ -163,7 +163,7 @@ func BenchmarkSphincsPlus(b *testing.B) {
 
 	for _, paramVal := range cases {
 		b.Run(fmt.Sprintf("Keygen %s", paramVal.SphincsVariant), func(b *testing.B) { benchmarkKeygen(b, paramVal.Param) })
-		b.Run(fmt.Sprintf("Sign %s", paramVal.SphincsVariant), func(b *testing.B) { benchmarkSign(b, paramVal.Param) })
+		b.Run(fmt.Sprintf("Sign %s", paramVal.SphincsVariant), func(b *testing.B) { benchmarkSigns(b, paramVal.Param) })
 		b.Run(fmt.Sprintf("Verify %s", paramVal.SphincsVariant), func(b *testing.B) { benchmarkVerify(b, paramVal.Param) })
 	}
 }
@@ -174,7 +174,7 @@ func benchmarkKeygen(b *testing.B, params *parameters.Parameters) {
 	}
 }
 
-func benchmarkSign(b *testing.B, params *parameters.Parameters) {
+func benchmarkSigns(b *testing.B, params *parameters.Parameters) {
 	message := make([]byte, 32)
 	rand.Read(message)
 	sk, _ := Spx_keygen(params)
