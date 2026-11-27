@@ -7,21 +7,22 @@ import (
 )
 
 type Parameters struct {
-	N         int
-	W         int
-	Hprime    int
-	H         int
-	D         int
-	K         int
-	T         int
-	LogT      int
-	A         int
-	RANDOMIZE bool
-	Tweak     tweakable.TweakableHashFunction
-	Len1      int
-	Len2      int
-	Len       int
-	Workers   int
+	N           int
+	W           int
+	Hprime      int
+	H           int
+	D           int
+	K           int
+	T           int
+	LogT        int
+	A           int
+	RANDOMIZE   bool
+	Tweak       tweakable.TweakableHashFunction
+	Len1        int
+	Len2        int
+	Len         int
+	Workers     int
+	FORSWorkers int
 }
 
 // SHA256-robust and N = 32

@@ -85,3 +85,23 @@ func MakeSphincsPlusStreebog512fParallel(
 
 	return params
 }
+
+func MakeSphincsPlusStreebog512fParallelFORS(
+	randomize bool,
+	wotsWorkers int,
+	forsWorkers int,
+) *Parameters {
+
+	params := MakeSphincsPlusStreebog512fParallel(
+		randomize,
+		wotsWorkers,
+	)
+
+	if forsWorkers < 1 {
+		forsWorkers = 1
+	}
+
+	params.FORSWorkers = forsWorkers
+
+	return params
+}

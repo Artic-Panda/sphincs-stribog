@@ -84,6 +84,15 @@ func message_to_indices(M []byte, k int, a int) []int {
 }
 
 func Fors_sign(params *parameters.Parameters, M []byte, SKseed []byte, PKseed []byte, adrs *address.ADRS) *FORSSignature {
+	if params.FORSWorkers > 1 {
+		return forsSignParallel(
+			params,
+			M,
+			SKseed,
+			PKseed,
+			adrs,
+		)
+	}
 	// compute signature elements
 	SIG_FORS := new(FORSSignature)
 

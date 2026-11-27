@@ -50,3 +50,17 @@ func BenchmarkStreebog512ParallelSign(b *testing.B) {
 
 	benchmarkSign(b, params)
 }
+
+func BenchmarkStreebog512ParallelFORSSign(b *testing.B) {
+
+	workers := runtime.GOMAXPROCS(0)
+
+	params :=
+		parameters.MakeSphincsPlusStreebog512fParallelFORS(
+			true,
+			workers,
+			workers,
+		)
+
+	benchmarkSign(b, params)
+}
