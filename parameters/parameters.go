@@ -23,6 +23,7 @@ type Parameters struct {
 	Len         int
 	Workers     int
 	FORSWorkers int
+	XMSSWorkers int
 }
 
 // SHA256-robust and N = 32

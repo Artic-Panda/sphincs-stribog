@@ -52,16 +52,64 @@ func Xmss_PKgen(params *parameters.Parameters, SKseed []byte, PKseed []byte, adr
 	return treehash(params, SKseed, 0, params.Hprime, PKseed, adrs)
 }
 
-func Xmss_sign(params *parameters.Parameters, M []byte, SKseed []byte, idx int, PKseed []byte, adrs *address.ADRS) *XMSSSignature {
-	AUTH := make([]byte, params.Hprime*params.N)
-	for i := 0; i < params.Hprime; i++ {
-		k := int(math.Floor(float64(idx)/math.Pow(2, float64(i)))) ^ 1
-		copy(AUTH[i*params.N:], treehash(params, SKseed, k*int(math.Pow(2, float64(i))), i, PKseed, adrs))
+func Xmss_sign(
+	params *parameters.Parameters,
+	M []byte,
+	SKseed []byte,
+	idx int,
+	PKseed []byte,
+	adrs *address.ADRS,
+) *XMSSSignature {
+
+	var AUTH []byte
+
+	if params.XMSSWorkers > 1 {
+
+		AUTH = xmssAuthParallel(
+			params,
+			SKseed,
+			idx,
+			PKseed,
+			adrs,
+		)
+
+	} else {
+
+		AUTH = make(
+			[]byte,
+			params.Hprime*params.N,
+		)
+
+		for i := 0; i < params.Hprime; i++ {
+
+			k := int(math.Floor(
+				float64(idx)/math.Pow(2, float64(i)),
+			)) ^ 1
+
+			copy(
+				AUTH[i*params.N:],
+				treehash(
+					params,
+					SKseed,
+					k*int(math.Pow(2, float64(i))),
+					i,
+					PKseed,
+					adrs,
+				),
+			)
+		}
 	}
 
 	adrs.SetType(address.WOTS_HASH)
 	adrs.SetKeyPairAddress(idx)
-	sig := wots.Wots_sign(params, M, SKseed, PKseed, adrs)
+
+	sig := wots.Wots_sign(
+		params,
+		M,
+		SKseed,
+		PKseed,
+		adrs,
+	)
 
 	return &XMSSSignature{sig, AUTH}
 }

@@ -105,3 +105,19 @@ func MakeSphincsPlusStreebog512fParallelFORS(
 
 	return params
 }
+
+func MakeSphincsPlusStreebog512fParallelXMSS(
+	randomize bool,
+	workers int,
+) *Parameters {
+
+	params := MakeSphincsPlusStreebog512fParallelFORS(
+		randomize,
+		workers,
+		workers,
+	)
+
+	params.XMSSWorkers = params.Workers
+
+	return params
+}
