@@ -96,9 +96,16 @@ func run(args []string) int {
 
 // newService создаёт сервис с выбранной
 // степенью параллелизма.
-func newService(workers int) (*service.Service, error) {
 
-	svc, err := service.New(workers)
+func newService(
+	workers int,
+) (*service.AuditedService, error) {
+
+	svc, err := service.OpenAudited(
+		workers,
+		"logs/audit.jsonl",
+	)
+
 	if err != nil {
 		return nil, err
 	}
@@ -109,7 +116,7 @@ func newService(workers int) (*service.Service, error) {
 }
 
 // runKeygen выполняет генерацию ключевой пары.
-func runKeygen(args []string) int {
+func runKeygen(args []string) (code int) {
 
 	fs := flag.NewFlagSet(
 		"keygen",
@@ -144,6 +151,12 @@ func runKeygen(args []string) int {
 	if err != nil {
 		return fail(err)
 	}
+
+	defer func() {
+		if err := svc.Close(); err != nil {
+			code = fail(err)
+		}
+	}()
 
 	password, err := readPassword("Введите новый пароль: ")
 	if err != nil {
@@ -196,7 +209,7 @@ func runKeygen(args []string) int {
 }
 
 // runSign выполняет подписание документа.
-func runSign(args []string) int {
+func runSign(args []string) (code int) {
 
 	fs := flag.NewFlagSet(
 		"sign",
@@ -245,6 +258,12 @@ func runSign(args []string) int {
 		return fail(err)
 	}
 
+	defer func() {
+		if err := svc.Close(); err != nil {
+			code = fail(err)
+		}
+	}()
+
 	password, err := readPassword("Введите пароль ключа: ")
 	if err != nil {
 		return fail(err)
@@ -285,7 +304,7 @@ func runSign(args []string) int {
 }
 
 // runVerify выполняет проверку подписи.
-func runVerify(args []string) int {
+func runVerify(args []string) (code int) {
 
 	fs := flag.NewFlagSet(
 		"verify",
@@ -333,6 +352,12 @@ func runVerify(args []string) int {
 	if err != nil {
 		return fail(err)
 	}
+
+	defer func() {
+		if err := svc.Close(); err != nil {
+			code = fail(err)
+		}
+	}()
 
 	fmt.Println("Проверка электронной подписи...")
 

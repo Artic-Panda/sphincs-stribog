@@ -44,15 +44,14 @@ var (
 	)
 )
 
+var ErrInvalidPassword = errors.New("invalid password length")
+
 // validatePassword проверяет допустимость пароля.
 // Размер измеряется в байтах UTF-8.
 func validatePassword(password string) error {
-	if len(password) < MinPasswordSize {
-		return errors.New("password is too short")
-	}
-
-	if len(password) > MaxPasswordSize {
-		return errors.New("password is too long")
+	if len(password) < MinPasswordSize ||
+		len(password) > MaxPasswordSize {
+		return ErrInvalidPassword
 	}
 
 	return nil
