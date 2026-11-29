@@ -20,3 +20,6 @@ profiles/
 *.spxkey
 *.spxpub
 *.spxsig
+
+/trusted/
+/logs/

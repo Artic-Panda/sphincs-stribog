@@ -8,6 +8,8 @@ import (
 	"github.com/kasperdi/SPHINCSPLUS-golang/internal/cryptoengine"
 	"github.com/kasperdi/SPHINCSPLUS-golang/internal/documents"
 	"github.com/kasperdi/SPHINCSPLUS-golang/internal/keystore"
+
+	"github.com/kasperdi/SPHINCSPLUS-golang/internal/truststore"
 )
 
 type Service struct {
@@ -234,6 +236,60 @@ func (s *Service) VerifyFile(
 
 	if signatureID != expectedID {
 		return false, nil
+	}
+
+	message, err := container.SigningMessage(
+		document,
+		publicKey,
+	)
+	if err != nil {
+		return false, err
+	}
+
+	return s.engine.Verify(
+		message,
+		signature,
+		publicKey,
+	)
+}
+
+func (s *Service) VerifyTrustedFile(
+	documentPath string,
+	signaturePath string,
+	store *truststore.Store,
+) (bool, error) {
+
+	if store == nil {
+		return false, errors.New("trust store is not initialized")
+	}
+
+	signatureData, err := documents.ReadLimited(
+		signaturePath,
+		container.SignatureContainerSize,
+	)
+	if err != nil {
+		return false, fmt.Errorf("read signature: %w", err)
+	}
+
+	signature, id, err :=
+		container.DecodeSignature(signatureData)
+
+	if err != nil {
+		return false, err
+	}
+
+	// Поиск открытого ключа в доверенном хранилище.
+	publicKey, err := store.Lookup(id)
+	if err != nil {
+		return false, fmt.Errorf("find trusted key: %w", err)
+	}
+
+	document, err := documents.ReadLimited(
+		documentPath,
+		container.MaxDocumentSize,
+	)
+	if err != nil {
+		return false, fmt.Errorf("read document: %w", err)
 	}
 
 	message, err := container.SigningMessage(
