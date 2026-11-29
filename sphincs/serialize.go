@@ -7,12 +7,13 @@ import (
 	"github.com/kasperdi/SPHINCSPLUS-golang/hypertree"
 	"github.com/kasperdi/SPHINCSPLUS-golang/parameters"
 	"github.com/kasperdi/SPHINCSPLUS-golang/xmss"
+
+	"bytes"
 )
 
 // TODO: Add error handling
 func (s *SPHINCS_SIG) SerializeSignature() ([]byte, error) {
-	var sig_as_bytes []byte
-	sig_as_bytes = s.R
+	sig_as_bytes := bytes.Clone(s.R)
 	for i := range s.SIG_FORS.Forspkauth {
 		sig_as_bytes = append(sig_as_bytes, s.SIG_FORS.GetSK(i)...)
 		sig_as_bytes = append(sig_as_bytes, s.SIG_FORS.GetAUTH(i)...)
@@ -28,6 +29,8 @@ func DeserializeSignature(params *parameters.Parameters, signature []byte) (*SPH
 	if len(signature) != (1+params.K*(params.A+1)+params.H+params.D*params.Len)*params.N {
 		return nil, errors.New("Could not deserialize: Signature is of incorrect length")
 	}
+
+	signature = bytes.Clone(signature)
 
 	SIG := new(SPHINCS_SIG)
 	SIG.R = signature[:params.N]
@@ -81,6 +84,8 @@ func DeserializePK(params *parameters.Parameters, pk []byte) (*SPHINCS_PK, error
 		return nil, errors.New("Could not deserialize: Public key is of incorrect length")
 	}
 
+	pk = bytes.Clone(pk)
+
 	serialized_pk := new(SPHINCS_PK)
 	serialized_pk.PKseed = pk[:params.N]
 	serialized_pk.PKroot = pk[params.N:]
@@ -103,6 +108,8 @@ func DeserializeSK(params *parameters.Parameters, sk []byte) (*SPHINCS_SK, error
 	if len(sk) != 4*params.N {
 		return nil, errors.New("Could not deserialize: Secret key is of incorrect length")
 	}
+
+	sk = bytes.Clone(sk)
 
 	serialized_sk := new(SPHINCS_SK)
 	serialized_sk.SKseed = sk[:params.N]

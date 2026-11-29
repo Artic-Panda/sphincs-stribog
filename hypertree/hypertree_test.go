@@ -57,7 +57,7 @@ func testSignAndVerify(t *testing.T, params *parameters.Parameters) {
 	SKseed := make([]byte, 32)
 	rand.Read(SKseed)
 	PKseed := make([]byte, 32)
-	rand.Read(SKseed)
+	rand.Read(PKseed)
 
 	PK := Ht_PKgen(params, SKseed, PKseed)
 	signature := Ht_sign(params, message, SKseed, PKseed, 0, 0)

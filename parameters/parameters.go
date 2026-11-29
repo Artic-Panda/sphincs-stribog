@@ -129,17 +129,43 @@ func MakeSphincsPlus(n int, w int, h int, d int, k int, logt int, hashFunc strin
 	idx_tree_len := int(math.Floor((float64(h - h/d + 7)) / 8))
 	idx_leaf_len := int(math.Floor(float64(h/d+7)) / 8)
 	m := md_len + idx_tree_len + idx_leaf_len
+
 	switch hashFunc {
 	case "SHA256-robust":
-		params.Tweak = &tweakable.Sha256Tweak{tweakable.Robust, m, n}
+		params.Tweak = &tweakable.Sha256Tweak{
+			Variant:             tweakable.Robust,
+			MessageDigestLength: m,
+			N:                   n,
+		}
+
 	case "SHA256-simple":
-		params.Tweak = &tweakable.Sha256Tweak{tweakable.Simple, m, n}
+		params.Tweak = &tweakable.Sha256Tweak{
+			Variant:             tweakable.Simple,
+			MessageDigestLength: m,
+			N:                   n,
+		}
+
 	case "SHAKE256-robust":
-		params.Tweak = &tweakable.Shake256Tweak{tweakable.Robust, m, n}
+		params.Tweak = &tweakable.Shake256Tweak{
+			Variant:             tweakable.Robust,
+			MessageDigestLength: m,
+			N:                   n,
+		}
+
 	case "SHAKE256-simple":
-		params.Tweak = &tweakable.Shake256Tweak{tweakable.Simple, m, n}
+		params.Tweak = &tweakable.Shake256Tweak{
+			Variant:             tweakable.Simple,
+			MessageDigestLength: m,
+			N:                   n,
+		}
+
 	default:
-		params.Tweak = &tweakable.Sha256Tweak{tweakable.Robust, m, n}
+		params.Tweak = &tweakable.Sha256Tweak{
+			Variant:             tweakable.Robust,
+			MessageDigestLength: m,
+			N:                   n,
+		}
 	}
+
 	return params
 }

@@ -8,17 +8,17 @@ import (
 	"github.com/kasperdi/SPHINCSPLUS-golang/address"
 )
 
-// Streebog512Tweak вЂ” СЌРєСЃРїРµСЂРёРјРµРЅС‚Р°Р»СЊРЅР°СЏ СЂРµР°Р»РёР·Р°С†РёСЏ
-// РєСЂРёРїС‚РѕРіСЂР°С„РёС‡РµСЃРєРёС… РїСЂРёРјРёС‚РёРІРѕРІ SPHINCS+.
+// Streebog512Tweak — экспериментальная реализация
+// криптографических примитивов SPHINCS+.
 type Streebog512Tweak struct {
 	N                   int
 	MessageDigestLength int
 }
 
-// РџСЂРѕРІРµСЂРєР° СЃРѕРѕС‚РІРµС‚СЃС‚РІРёСЏ РёРЅС‚РµСЂС„РµР№СЃСѓ.
+// Проверка соответствия интерфейсу.
 var _ TweakableHashFunction = (*Streebog512Tweak)(nil)
 
-// Р’С‹С‡РёСЃР»РµРЅРёРµ С…РµС€Р° РїРѕСЃР»РµРґРѕРІР°С‚РµР»СЊРЅРѕСЃС‚Рё РґР°РЅРЅС‹С….
+// Вычисление хеша последовательности данных.
 func streebog512(parts ...[]byte) []byte {
 	h := gost34112012512.New()
 
@@ -29,7 +29,7 @@ func streebog512(parts ...[]byte) []byte {
 	return h.Sum(nil)
 }
 
-// РџСЃРµРІРґРѕСЃР»СѓС‡Р°Р№РЅР°СЏ С„СѓРЅРєС†РёСЏ РЅР° РѕСЃРЅРѕРІРµ HMAC.
+// Псевдослучайная функция на основе HMAC.
 func streebog512HMAC(key []byte, parts ...[]byte) []byte {
 	mac := hmac.New(gost34112012512.New, key)
 
@@ -40,8 +40,8 @@ func streebog512HMAC(key []byte, parts ...[]byte) []byte {
 	return mac.Sum(nil)
 }
 
-// MGF1 вЂ” СЂР°СЃС€РёСЂРµРЅРёРµ С…РµС€-Р·РЅР°С‡РµРЅРёСЏ
-// РґРѕ РЅРµРѕР±С…РѕРґРёРјРѕР№ РґР»РёРЅС‹.
+// MGF1 — расширение хеш-значения
+// до необходимой длины.
 func mgf1Streebog512(seed []byte, length int) []byte {
 	result := make([]byte, 0, length)
 
@@ -65,7 +65,7 @@ func mgf1Streebog512(seed []byte, length int) []byte {
 	return result[:length]
 }
 
-// Hmsg вЂ” С„РѕСЂРјРёСЂРѕРІР°РЅРёРµ РґР°Р№РґР¶РµСЃС‚Р° СЃРѕРѕР±С‰РµРЅРёСЏ.
+// Hmsg — формирование дайджеста сообщения.
 func (h *Streebog512Tweak) Hmsg(
 	R, PKseed, PKroot, M []byte,
 ) []byte {
@@ -90,7 +90,7 @@ func (h *Streebog512Tweak) Hmsg(
 	)
 }
 
-// PRF вЂ” РіРµРЅРµСЂР°С†РёСЏ СЃРµРєСЂРµС‚РЅС‹С… СЌР»РµРјРµРЅС‚РѕРІ.
+// PRF — генерация секретных элементов.
 func (h *Streebog512Tweak) PRF(
 	SEED []byte,
 	adrs *address.ADRS,
@@ -102,7 +102,7 @@ func (h *Streebog512Tweak) PRF(
 	)[:h.N]
 }
 
-// PRFmsg вЂ” РіРµРЅРµСЂР°С†РёСЏ СЂР°РЅРґРѕРјРёР·Р°С‚РѕСЂР° РїРѕРґРїРёСЃРё.
+// PRFmsg — генерация рандомизатора подписи.
 func (h *Streebog512Tweak) PRFmsg(
 	SKprf, OptRand, M []byte,
 ) []byte {
@@ -114,7 +114,7 @@ func (h *Streebog512Tweak) PRFmsg(
 	)[:h.N]
 }
 
-// F вЂ” С…РµС€РёСЂРѕРІР°РЅРёРµ СЃ СѓС‡С‘С‚РѕРј Р°РґСЂРµСЃР°.
+// F — хеширование с учётом адреса.
 func (h *Streebog512Tweak) F(
 	PKseed []byte,
 	adrs *address.ADRS,
@@ -128,7 +128,7 @@ func (h *Streebog512Tweak) F(
 	)[:h.N]
 }
 
-// H вЂ” РІС‹С‡РёСЃР»РµРЅРёРµ СѓР·Р»РѕРІ РґРµСЂРµРІР° РњРµСЂРєР»Р°.
+// H — вычисление узлов дерева Меркла.
 func (h *Streebog512Tweak) H(
 	PKseed []byte,
 	adrs *address.ADRS,
@@ -137,7 +137,7 @@ func (h *Streebog512Tweak) H(
 	return h.F(PKseed, adrs, tmp)
 }
 
-// T_l вЂ” РѕР±СЉРµРґРёРЅРµРЅРёРµ РєСЂРёРїС‚РѕРіСЂР°С„РёС‡РµСЃРєРёС… Р·РЅР°С‡РµРЅРёР№.
+// T_l — объединение криптографических значений.
 func (h *Streebog512Tweak) T_l(
 	PKseed []byte,
 	adrs *address.ADRS,

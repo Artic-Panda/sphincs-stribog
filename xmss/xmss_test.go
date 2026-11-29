@@ -60,7 +60,7 @@ func testSignAndVerify(t *testing.T, params *parameters.Parameters) {
 		SKseed := make([]byte, params.N)
 		rand.Read(SKseed)
 		PKseed := make([]byte, params.N)
-		rand.Read(SKseed)
+		rand.Read(PKseed)
 		var adrs address.ADRS
 
 		PK := Xmss_PKgen(params, SKseed, PKseed, &adrs)
