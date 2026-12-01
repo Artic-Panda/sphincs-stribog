@@ -113,6 +113,10 @@ func (s *AuditedService) execute(
 		)
 	}
 
+	if err := s.journal.CheckReady(); err != nil {
+		s.blocked = true
+		return false, fmt.Errorf("audit preflight failed; operation not started: %w", err)
+	}
 	start := time.Now()
 
 	valid, id, operationErr := fn()
@@ -188,14 +192,14 @@ func (s *AuditedService) SignFile(
 		audit.OpSign,
 		func() (bool, *container.KeyID, error) {
 
-			err := s.service.SignFile(
+			id, err := s.service.signFile(
 				documentPath,
 				privateKeyPath,
 				signaturePath,
 				password,
 			)
 
-			return err == nil, nil, err
+			return err == nil, id, err
 		},
 	)
 
@@ -212,13 +216,13 @@ func (s *AuditedService) VerifyFile(
 		audit.OpVerify,
 		func() (bool, *container.KeyID, error) {
 
-			valid, err := s.service.VerifyFile(
+			valid, id, err := s.service.verifyFile(
 				documentPath,
 				publicKeyPath,
 				signaturePath,
 			)
 
-			return valid, nil, err
+			return valid, id, err
 		},
 	)
 }
@@ -233,13 +237,13 @@ func (s *AuditedService) VerifyTrustedFile(
 		audit.OpVerifyTrusted,
 		func() (bool, *container.KeyID, error) {
 
-			valid, err := s.service.VerifyTrustedFile(
+			valid, id, err := s.service.verifyTrustedFile(
 				documentPath,
 				signaturePath,
 				store,
 			)
 
-			return valid, nil, err
+			return valid, id, err
 		},
 	)
 }

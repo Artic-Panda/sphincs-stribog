@@ -15,6 +15,7 @@ import (
 	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
+	"github.com/kasperdi/SPHINCSPLUS-golang/internal/appdata"
 	"github.com/kasperdi/SPHINCSPLUS-golang/internal/audit"
 	"github.com/kasperdi/SPHINCSPLUS-golang/internal/cryptoengine"
 	"github.com/kasperdi/SPHINCSPLUS-golang/internal/service"
@@ -52,20 +53,13 @@ func Run() {
 	a.Settings().SetTheme(&darkTheme{Theme: theme.DarkTheme()})
 	w := a.NewWindow(AppName)
 	u := &desktopUI{window: w}
-	// Same paths as CLI when started from the project root.
-	var err error
-	u.journalPath, err = filepath.Abs("logs/audit.jsonl")
+	paths, err := appdata.Resolve()
 	if err != nil {
 		w.SetContent(widget.NewLabel(err.Error()))
 		w.ShowAndRun()
 		return
 	}
-	u.trustPath, err = filepath.Abs("trusted")
-	if err != nil {
-		w.SetContent(widget.NewLabel(err.Error()))
-		w.ShowAndRun()
-		return
-	}
+	u.journalPath, u.trustPath = paths.Journal, paths.Trusted
 	w.SetContent(u.shell())
 	w.Resize(fyne.NewSize(1160, 780))
 	w.CenterOnScreen()

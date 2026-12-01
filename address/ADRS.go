@@ -147,7 +147,7 @@ func (adrs *ADRS) GetType() int {
 }
 
 func (adrs *ADRS) GetTreeAddress() int {
-	treeAddressBytes := adrs.TreeAddress[:]
+	treeAddressBytes := adrs.TreeAddress[4:]
 	treeAddressUint64 := binary.BigEndian.Uint64(treeAddressBytes)
 	return int(treeAddressUint64)
 }

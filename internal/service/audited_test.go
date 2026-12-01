@@ -1,12 +1,14 @@
 package service
 
 import (
+	"encoding/hex"
 	"errors"
 	"os"
 	"path/filepath"
 	"testing"
 
 	"github.com/kasperdi/SPHINCSPLUS-golang/internal/audit"
+	"github.com/kasperdi/SPHINCSPLUS-golang/internal/container"
 	"github.com/kasperdi/SPHINCSPLUS-golang/internal/cryptoengine"
 	"github.com/kasperdi/SPHINCSPLUS-golang/internal/keystore"
 	"github.com/kasperdi/SPHINCSPLUS-golang/internal/truststore"
@@ -180,9 +182,17 @@ func TestAuditedService(t *testing.T) {
 		)
 	}
 
+	expectedID := hex.EncodeToString(id[:])
 	for i, want := range expected {
 
 		got := entries[i]
+		wantID := expectedID
+		if i == 6 {
+			wantID = ""
+		} // Wrong password: no authenticated private key.
+		if got.KeyID != wantID {
+			t.Fatalf("event %d KeyID = %q; want %q", i+1, got.KeyID, wantID)
+		}
 
 		if got.Operation != want.operation ||
 			got.Result != want.result ||
@@ -216,11 +226,11 @@ func TestAuditFailure(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, err = svc.VerifyFile(
-		"missing-document",
-		"missing-key",
-		"missing-signature",
-	)
+	called := false
+	_, err = svc.execute(audit.OpVerify, func() (bool, *container.KeyID, error) { called = true; return true, nil, nil })
+	if called {
+		t.Fatal("operation executed despite failed audit preflight")
+	}
 
 	if err == nil {
 		t.Fatal("journal failure was ignored")
@@ -245,5 +255,25 @@ func TestAuditFailure(t *testing.T) {
 		basePath + ".spxkey",
 	); !errors.Is(err, os.ErrNotExist) {
 		t.Fatal("blocked service created a key")
+	}
+}
+
+func TestAuditFailureAfterOperation(t *testing.T) {
+	svc, err := OpenAudited(cryptoengine.DefaultWorkers, filepath.Join(t.TempDir(), "audit.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer svc.Close()
+	called := false
+	valid, err := svc.execute(audit.OpSign, func() (bool, *container.KeyID, error) {
+		called = true
+		// Simulate a failure after the operation has produced its result.
+		if err := svc.journal.Close(); err != nil {
+			t.Fatal(err)
+		}
+		return true, nil, nil
+	})
+	if !called || valid || err == nil || !svc.blocked {
+		t.Fatalf("unexpected result: called=%v valid=%v blocked=%v err=%v", called, valid, svc.blocked, err)
 	}
 }

@@ -270,7 +270,24 @@ func (u *desktopUI) showLogEntry(e audit.Entry) {
 	if e.Reason == "" {
 		reason = "—"
 	}
-	body := note(fmt.Sprintf("Событие № %d\nДата и время (UTC): %s\nМестное время: %s\nОперация: %s (%s)\nРезультат: %s (%s)\nПричина: %s\nДлительность: %d мс\n\nKey ID: %s\n\nХеш предыдущей записи: %s\n\nХеш записи: %s", e.Sequence, e.Timestamp, logLocalTime(e.Timestamp), logLabel(logOperations, e.Operation), e.Operation, logLabel(logResults, e.Result), e.Result, reason, e.DurationMS, key, e.PrevHash, e.Hash))
+	keyContext := ""
+	if e.KeyID != "" {
+		switch e.Operation {
+		case audit.OpVerify:
+			keyContext = " (выбранный ключ проверки; принадлежность сотруднику не подтверждается)"
+		case audit.OpVerifyTrusted:
+			if e.Result == audit.ResultSuccess {
+				keyContext = " (подпись проверена доверенным ключом)"
+			} else {
+				keyContext = " (заявленный в подписи ID; подписант не подтверждён)"
+			}
+		case audit.OpSign:
+			keyContext = " (из расшифрованного закрытого ключа)"
+		case audit.OpTrustImport, audit.OpTrustRemove:
+			keyContext = " (идентификатор операции с хранилищем)"
+		}
+	}
+	body := note(fmt.Sprintf("Событие № %d\nДата и время (UTC): %s\nМестное время: %s\nОперация: %s (%s)\nРезультат: %s (%s)\nПричина: %s\nДлительность: %d мс\n\nKey ID: %s\n\nХеш предыдущей записи: %s\n\nХеш записи: %s", e.Sequence, e.Timestamp, logLocalTime(e.Timestamp), logLabel(logOperations, e.Operation), e.Operation, logLabel(logResults, e.Result), e.Result, reason, e.DurationMS, key+keyContext, e.PrevHash, e.Hash))
 	body.Wrapping = fyne.TextWrapBreak
 	body.Selectable = true
 	copyJSON := widget.NewButton("Копировать JSON", func() {

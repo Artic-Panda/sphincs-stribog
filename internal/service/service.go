@@ -8,7 +8,6 @@ import (
 	"github.com/kasperdi/SPHINCSPLUS-golang/internal/cryptoengine"
 	"github.com/kasperdi/SPHINCSPLUS-golang/internal/documents"
 	"github.com/kasperdi/SPHINCSPLUS-golang/internal/keystore"
-
 	"github.com/kasperdi/SPHINCSPLUS-golang/internal/truststore"
 )
 
@@ -43,6 +42,12 @@ func (s *Service) GenerateKeys(
 		return emptyID, errors.New("empty key path")
 	}
 
+	publicPath := basePath + ".spxpub"
+	privatePath := basePath + ".spxkey"
+	if err := checkNewKeyPaths(publicPath, privatePath); err != nil {
+		return emptyID, err
+	}
+
 	keys, err := s.engine.GenerateKeyPair()
 	if err != nil {
 		return emptyID, err
@@ -70,31 +75,8 @@ func (s *Service) GenerateKeys(
 		return emptyID, err
 	}
 
-	publicPath := basePath + ".spxpub"
-	privatePath := basePath + ".spxkey"
-
-	// Сначала сохраняем открытый ключ.
-	if err := documents.WriteNew(
-		publicPath,
-		publicData,
-	); err != nil {
-
-		return emptyID, fmt.Errorf(
-			"save public key: %w", err,
-		)
-	}
-
-	// Закрытый ключ сохраняется только
-	// в зашифрованном виде.
-	if err := documents.WriteNew(
-		privatePath,
-		privateData,
-	); err != nil {
-
-		return emptyID, fmt.Errorf(
-			"public key was saved, but private key "+
-				"could not be saved: %w", err,
-		)
+	if err := saveKeyPair(publicPath, privatePath, publicData, privateData); err != nil {
+		return emptyID, err
 	}
 
 	return id, nil
@@ -108,12 +90,23 @@ func (s *Service) SignFile(
 	password string,
 ) error {
 
+	_, err := s.signFile(documentPath, privateKeyPath, signaturePath, password)
+	return err
+}
+
+func (s *Service) signFile(
+	documentPath string,
+	privateKeyPath string,
+	signaturePath string,
+	password string,
+) (*container.KeyID, error) {
+
 	document, err := documents.ReadLimited(
 		documentPath,
 		container.MaxDocumentSize,
 	)
 	if err != nil {
-		return fmt.Errorf("read document: %w", err)
+		return nil, fmt.Errorf("read document: %w", err)
 	}
 
 	encryptedKey, err := documents.ReadLimited(
@@ -121,7 +114,7 @@ func (s *Service) SignFile(
 		keystore.PrivateKeyContainerSize,
 	)
 	if err != nil {
-		return fmt.Errorf("read private key: %w", err)
+		return nil, fmt.Errorf("read private key: %w", err)
 	}
 
 	privateKey, err := keystore.Decrypt(
@@ -129,7 +122,7 @@ func (s *Service) SignFile(
 		password,
 	)
 	if err != nil {
-		return fmt.Errorf("decrypt private key: %w", err)
+		return nil, fmt.Errorf("decrypt private key: %w", err)
 	}
 
 	defer clear(privateKey)
@@ -138,7 +131,12 @@ func (s *Service) SignFile(
 		privateKey,
 	)
 	if err != nil {
-		return err
+		return nil, err
+	}
+
+	id, err := container.KeyIDFor(publicKey)
+	if err != nil {
+		return nil, err
 	}
 
 	message, err := container.SigningMessage(
@@ -146,7 +144,7 @@ func (s *Service) SignFile(
 		publicKey,
 	)
 	if err != nil {
-		return err
+		return &id, err
 	}
 
 	signature, err := s.engine.Sign(
@@ -154,7 +152,7 @@ func (s *Service) SignFile(
 		privateKey,
 	)
 	if err != nil {
-		return fmt.Errorf("sign document: %w", err)
+		return &id, fmt.Errorf("sign document: %w", err)
 	}
 
 	signatureData, err := container.EncodeSignature(
@@ -162,7 +160,7 @@ func (s *Service) SignFile(
 		publicKey,
 	)
 	if err != nil {
-		return err
+		return &id, err
 	}
 
 	if err := documents.WriteNew(
@@ -170,10 +168,10 @@ func (s *Service) SignFile(
 		signatureData,
 	); err != nil {
 
-		return fmt.Errorf("save signature: %w", err)
+		return &id, fmt.Errorf("save signature: %w", err)
 	}
 
-	return nil
+	return &id, nil
 }
 
 // VerifyFile проверяет отсоединённую подпись.
@@ -185,12 +183,22 @@ func (s *Service) VerifyFile(
 	signaturePath string,
 ) (bool, error) {
 
+	valid, _, err := s.verifyFile(documentPath, publicKeyPath, signaturePath)
+	return valid, err
+}
+
+func (s *Service) verifyFile(
+	documentPath string,
+	publicKeyPath string,
+	signaturePath string,
+) (bool, *container.KeyID, error) {
+
 	document, err := documents.ReadLimited(
 		documentPath,
 		container.MaxDocumentSize,
 	)
 	if err != nil {
-		return false, fmt.Errorf(
+		return false, nil, fmt.Errorf(
 			"read document: %w", err,
 		)
 	}
@@ -200,7 +208,7 @@ func (s *Service) VerifyFile(
 		container.PublicKeyContainerSize,
 	)
 	if err != nil {
-		return false, fmt.Errorf(
+		return false, nil, fmt.Errorf(
 			"read public key: %w", err,
 		)
 	}
@@ -209,7 +217,12 @@ func (s *Service) VerifyFile(
 		publicData,
 	)
 	if err != nil {
-		return false, err
+		return false, nil, err
+	}
+
+	expectedID, err := container.KeyIDFor(publicKey)
+	if err != nil {
+		return false, nil, err
 	}
 
 	signatureData, err := documents.ReadLimited(
@@ -217,7 +230,7 @@ func (s *Service) VerifyFile(
 		container.SignatureContainerSize,
 	)
 	if err != nil {
-		return false, fmt.Errorf(
+		return false, &expectedID, fmt.Errorf(
 			"read signature: %w", err,
 		)
 	}
@@ -226,16 +239,11 @@ func (s *Service) VerifyFile(
 		container.DecodeSignature(signatureData)
 
 	if err != nil {
-		return false, err
-	}
-
-	expectedID, err := container.KeyIDFor(publicKey)
-	if err != nil {
-		return false, err
+		return false, &expectedID, err
 	}
 
 	if signatureID != expectedID {
-		return false, nil
+		return false, &expectedID, nil
 	}
 
 	message, err := container.SigningMessage(
@@ -243,14 +251,15 @@ func (s *Service) VerifyFile(
 		publicKey,
 	)
 	if err != nil {
-		return false, err
+		return false, &expectedID, err
 	}
 
-	return s.engine.Verify(
+	valid, err := s.engine.Verify(
 		message,
 		signature,
 		publicKey,
 	)
+	return valid, &expectedID, err
 }
 
 func (s *Service) VerifyTrustedFile(
@@ -259,8 +268,18 @@ func (s *Service) VerifyTrustedFile(
 	store *truststore.Store,
 ) (bool, error) {
 
+	valid, _, err := s.verifyTrustedFile(documentPath, signaturePath, store)
+	return valid, err
+}
+
+func (s *Service) verifyTrustedFile(
+	documentPath string,
+	signaturePath string,
+	store *truststore.Store,
+) (bool, *container.KeyID, error) {
+
 	if store == nil {
-		return false, errors.New("trust store is not initialized")
+		return false, nil, errors.New("trust store is not initialized")
 	}
 
 	signatureData, err := documents.ReadLimited(
@@ -268,20 +287,20 @@ func (s *Service) VerifyTrustedFile(
 		container.SignatureContainerSize,
 	)
 	if err != nil {
-		return false, fmt.Errorf("read signature: %w", err)
+		return false, nil, fmt.Errorf("read signature: %w", err)
 	}
 
 	signature, id, err :=
 		container.DecodeSignature(signatureData)
 
 	if err != nil {
-		return false, err
+		return false, nil, err
 	}
 
 	// Поиск открытого ключа в доверенном хранилище.
 	publicKey, err := store.Lookup(id)
 	if err != nil {
-		return false, fmt.Errorf("find trusted key: %w", err)
+		return false, &id, fmt.Errorf("find trusted key: %w", err)
 	}
 
 	document, err := documents.ReadLimited(
@@ -289,7 +308,7 @@ func (s *Service) VerifyTrustedFile(
 		container.MaxDocumentSize,
 	)
 	if err != nil {
-		return false, fmt.Errorf("read document: %w", err)
+		return false, &id, fmt.Errorf("read document: %w", err)
 	}
 
 	message, err := container.SigningMessage(
@@ -297,12 +316,13 @@ func (s *Service) VerifyTrustedFile(
 		publicKey,
 	)
 	if err != nil {
-		return false, err
+		return false, &id, err
 	}
 
-	return s.engine.Verify(
+	valid, err := s.engine.Verify(
 		message,
 		signature,
 		publicKey,
 	)
+	return valid, &id, err
 }

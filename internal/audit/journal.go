@@ -19,6 +19,8 @@ import (
 
 const (
 	MaxJournalSize = 16 * 1024 * 1024
+	// Conservative upper bound for a canonical V1 entry, including LF.
+	maxEntrySize = 1024
 
 	OpKeygen        = "keygen"
 	OpSign          = "sign"
@@ -48,12 +50,16 @@ var ErrIntegrity = errors.New(
 	"journal integrity verification failed",
 )
 
+var ErrJournalFull = errors.New("journal size limit reached")
+
 var ErrJournalBusy = errors.New(
 	"journal is already open or lock file remains",
 )
 
 // EntryData содержит данные события,
-// защищаемые хеш-цепочкой.
+// защищаемые хеш-цепочкой. KeyID identifies the key involved in the
+// operation; for an unsuccessful trusted verification it is only a claim
+// from the signature container, not proof of the signer’s identity.
 type EntryData struct {
 	Sequence   uint64 `json:"sequence"`
 	Timestamp  string `json:"timestamp"`
@@ -342,6 +348,29 @@ func Open(path string) (*Journal, error) {
 	return journal, nil
 }
 
+// CheckReady checks known failure conditions before performing an operation.
+// This is not a disk-space reservation and cannot prevent a later I/O failure.
+// The audited service serializes operations and owns this journal exclusively.
+func (j *Journal) CheckReady() error {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	if j.file == nil || j.broken {
+		return errors.New("journal is unavailable")
+	}
+	if j.size > MaxJournalSize-maxEntrySize {
+		return ErrJournalFull
+	}
+	info, err := j.file.Stat()
+	if err != nil {
+		return err
+	}
+	if info.Size() != int64(j.size) {
+		j.broken = true
+		return fmt.Errorf("%w: journal size changed", ErrIntegrity)
+	}
+	return nil
+}
+
 // Append добавляет событие в журнал.
 func (j *Journal) Append(
 	operation string,
@@ -397,8 +426,11 @@ func (j *Journal) Append(
 
 	line = append(line, '\n')
 
+	if len(line) > maxEntrySize {
+		return errors.New("journal record exceeds V1 bound")
+	}
 	if j.size+len(line) > MaxJournalSize {
-		return errors.New("journal size limit reached")
+		return ErrJournalFull
 	}
 
 	n, err := j.file.Write(line)

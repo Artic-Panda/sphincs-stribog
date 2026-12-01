@@ -23,3 +23,5 @@ profiles/
 
 /trusted/
 /logs/
+# Local source archives / update packages
+/*.zip

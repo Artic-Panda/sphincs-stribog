@@ -11,6 +11,7 @@ import (
 
 	"golang.org/x/term"
 
+	"github.com/kasperdi/SPHINCSPLUS-golang/internal/appdata"
 	"github.com/kasperdi/SPHINCSPLUS-golang/internal/cryptoengine"
 	"github.com/kasperdi/SPHINCSPLUS-golang/internal/keystore"
 	"github.com/kasperdi/SPHINCSPLUS-golang/internal/service"
@@ -101,10 +102,11 @@ func newService(
 	workers int,
 ) (*service.AuditedService, error) {
 
-	svc, err := service.OpenAudited(
-		workers,
-		"logs/audit.jsonl",
-	)
+	paths, err := appdata.Resolve()
+	if err != nil {
+		return nil, err
+	}
+	svc, err := service.OpenAudited(workers, paths.Journal)
 
 	if err != nil {
 		return nil, err

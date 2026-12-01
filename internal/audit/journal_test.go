@@ -363,3 +363,33 @@ func TestExclusiveOpen(t *testing.T) {
 
 	defer reopened.Close()
 }
+
+func TestCheckReady(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "audit.jsonl")
+	j, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer j.Close()
+	if err := j.CheckReady(); err != nil {
+		t.Fatal(err)
+	}
+	// Model capacity exhaustion without generating tens of thousands of events.
+	j.size = MaxJournalSize - maxEntrySize + 1
+	if err := j.CheckReady(); !errors.Is(err, ErrJournalFull) {
+		t.Fatalf("expected full journal: %v", err)
+	}
+	j.size = 0
+	if err := os.WriteFile(path, []byte("external change"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := j.CheckReady(); !errors.Is(err, ErrIntegrity) {
+		t.Fatalf("expected external size change: %v", err)
+	}
+	if err := j.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := j.CheckReady(); err == nil {
+		t.Fatal("closed journal accepted")
+	}
+}
