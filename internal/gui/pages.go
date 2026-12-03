@@ -355,10 +355,15 @@ func (u *desktopUI) trustedPage() fyne.CanvasObject {
 		card(textLine("Исключение из списка доверенных", fg, 17, true), remove, del))
 }
 func (u *desktopUI) researchPage() fyne.CanvasObject {
-	rows := [][]string{{"V0", "SHAKE256", "130,02"}, {"V1", "Стрибог-256", "949,56"}, {"V2", "Стрибог-512", "2045,12"}, {"V3", "WOTS+", "790,63"}, {"V4", "WOTS+ и FORS", "530,55"}, {"V5", "Оптимизация XMSS", "545,47"}}
-	items := []fyne.CanvasObject{textLine("Среднее время формирования подписи", fg, 17, true), note("Предварительные результаты benchmark, мс/операцию")}
+	rows := [][]string{{"V0", "SHAKE256", "103,12"}, {"V1", "Стрибог-256", "943,78"}, {"V2", "Стрибог-512", "2034,79"}, {"V3", "WOTS+", "663,21"}, {"V4", "WOTS+ и FORS", "487,41"}, {"V5", "Оптимизация XMSS", "483,99"}}
+	items := []fyne.CanvasObject{textLine("Сравнение V0–V5", fg, 17, true), note("Эксперимент № 1: среднее время подписания, мс; 6 серий по 10 операций, GOMAXPROCS=8.")}
 	for _, row := range rows {
 		items = append(items, container.NewGridWithColumns(3, textLine(row[0], accent, 14, true), widget.NewLabel(row[1]), widget.NewLabel(row[2])))
 	}
-	return page("Исследование эффективности", "Сравнение разработанных версий криптографического ядра.", card(items...), card(textLine("Основная конфигурация", fg, 17, true), note("V4 · 8 исполнителей. V5 сохраняется как исследовательский вариант.")), note("Исторические измерения: V0–V2 при GOMAXPROCS=1, V3–V5 при GOMAXPROCS=8. Серии проводились в разное время. Это не результаты нового измерения в GUI и не доказательство криптографической стойкости."))
+	profiles := [][]string{{"V4", "k=35, a=9", "528,57"}, {"V6", "k=40, a=9", "519,31"}, {"V7", "k=48, a=9", "604,47"}, {"V8", "k=35, a=10", "589,85"}}
+	profileItems := []fyne.CanvasObject{textLine("Подбор параметров FORS", fg, 17, true), note("Эксперимент № 9: среднее время подписания, мс; 4 серии по 10 операций, GOMAXPROCS=8.")}
+	for _, row := range profiles {
+		profileItems = append(profileItems, container.NewGridWithColumns(3, textLine(row[0], accent, 14, true), widget.NewLabel(row[1]), widget.NewLabel(row[2])))
+	}
+	return page("Исследование эффективности", "Исторические результаты измерений криптографического ядра.", card(items...), card(profileItems...), card(textLine("Основная конфигурация", fg, 17, true), note("V6 · 8 исполнителей · k=40, a=9. Размер подписи 172 544 байта.")), note("Сравнивайте версии внутри одной серии экспериментов. Измерения выполнены отдельно, не в GUI. Работоспособность и время выполнения не доказывают криптографическую стойкость."))
 }

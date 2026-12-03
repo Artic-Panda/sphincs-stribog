@@ -223,10 +223,8 @@ func Decrypt(
 		return nil, errors.New("unexpected container type")
 	}
 
-	if binary.BigEndian.Uint16(data[6:8]) !=
-		container.AlgorithmCode {
-
-		return nil, errors.New("unsupported algorithm")
+	if err := container.ValidateAlgorithm(binary.BigEndian.Uint16(data[6:8])); err != nil {
+		return nil, err
 	}
 
 	if binary.BigEndian.Uint32(data[40:44]) !=

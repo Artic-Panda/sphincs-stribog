@@ -9,11 +9,11 @@ import (
 )
 
 const (
-	AlgorithmID = "SPX-STREEBOG512-N64-SIMPLE-V1"
+	AlgorithmID = "SPX-STREEBOG512-N64-K40-A9-SIMPLE-V2"
 
 	PublicKeySize  = 128
 	PrivateKeySize = 256
-	SignatureSize  = 169344
+	SignatureSize  = 172544
 
 	DefaultWorkers = 8
 	MaxWorkers     = 24
@@ -44,7 +44,7 @@ func New(workers int) (*Engine, error) {
 	}
 
 	params :=
-		parameters.MakeSphincsPlusStreebog512fParallelFORS(
+		parameters.MakeSphincsPlusStreebog512fParallelFORS40(
 			true,
 			workers,
 			workers,

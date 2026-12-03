@@ -8,7 +8,7 @@ import (
 	"runtime"
 )
 
-const appDir = "SPX-Streebog"
+const appDir = "SPX-Streebog-V6" // Separate V4 and V6 trust stores and audit journals.
 
 type Paths struct {
 	Root    string

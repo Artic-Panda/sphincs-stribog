@@ -13,7 +13,7 @@ func TestPaths(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p.Root != filepath.Join(base, "SPX-Streebog") || p.Journal != filepath.Join(p.Root, "logs", "audit.jsonl") || p.Trusted != filepath.Join(p.Root, "trusted") {
+	if p.Root != filepath.Join(base, "SPX-Streebog-V6") || p.Journal != filepath.Join(p.Root, "logs", "audit.jsonl") || p.Trusted != filepath.Join(p.Root, "trusted") {
 		t.Fatalf("unexpected paths: %+v", p)
 	}
 	if _, err := os.Stat(p.Root); !os.IsNotExist(err) {

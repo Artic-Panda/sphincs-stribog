@@ -22,8 +22,8 @@ import (
 )
 
 const (
-	AppName = "SPX — Стрибог"
-	AppID   = "ru.cdt.spx"
+	AppName = "SPX — Стрибог · V6"
+	AppID   = "ru.cdt.spx.v6"
 )
 
 type desktopUI struct {
@@ -267,6 +267,6 @@ func (u *desktopUI) homePage() fyne.CanvasObject {
 	metric := func(name, value string) fyne.CanvasObject {
 		return container.NewVBox(textLine(name, muted, 13, false), textLine(value, fg, 23, true))
 	}
-	hero := card(textLine("SPHINCS+ Стрибог-512", accent, 22, true), note("Параллельная реализация V4 · WOTS+ и FORS"), container.NewGridWithColumns(3, metric("Параметр n", "512 бит"), metric("Исполнители", "8"), metric("Подпись", "169 344 Б")))
-	return page("Постквантовая электронная подпись", "Программный модуль электронного документооборота ООО «ЦДТ»", hero, textLine("Основные операции", fg, 18, true), container.NewGridWithColumns(2, quick("Создать ключи", "Генерация и парольная защита", theme.AccountIcon(), 1), quick("Подписать файл", "Создание отсоединённой подписи", theme.DocumentCreateIcon(), 2), quick("Проверить подпись", "Контроль целостности документа", theme.ConfirmIcon(), 3), quick("Журнал событий", "Просмотр результатов операций", theme.ListIcon(), 5)), card(textLine("Криптографические примитивы", fg, 17, true), note("Стрибог-256 / Стрибог-512 · HMAC · PBKDF2 · Кузнечик-MGM")), note("Экспериментальный прототип. Не является сертифицированным СКЗИ."), layout.NewSpacer())
+	hero := card(textLine("SPHINCS+ Стрибог-512", accent, 22, true), note("Параллельная реализация V6 · WOTS+ и FORS (k=40, a=9)"), container.NewGridWithColumns(3, metric("Параметр n", "512 бит"), metric("Исполнители", "8"), metric("Подпись", "172 544 Б")))
+	return page("Постквантовая электронная подпись", "Программный модуль электронного документооборота ООО «ЦДТ»", hero, textLine("Основные операции", fg, 18, true), container.NewGridWithColumns(2, quick("Создать ключи", "Генерация и парольная защита", theme.AccountIcon(), 1), quick("Подписать файл", "Создание отсоединённой подписи", theme.DocumentCreateIcon(), 2), quick("Проверить подпись", "Контроль целостности документа", theme.ConfirmIcon(), 3), quick("Журнал событий", "Просмотр результатов операций", theme.ListIcon(), 5)), card(textLine("Криптографические примитивы", fg, 17, true), note("Стрибог-256 / Стрибог-512 · HMAC · PBKDF2 · Кузнечик-MGM")), note("V6: создайте новые ключи. Для ранее подписанных документов V4 используйте релиз v1.0.0. Данные двух версий разделены."), note("Экспериментальный прототип. Не является сертифицированным СКЗИ."), layout.NewSpacer())
 }

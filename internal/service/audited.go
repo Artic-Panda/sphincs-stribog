@@ -63,7 +63,7 @@ func classifyResult(
 	}
 
 	switch {
-	case errors.Is(err, keystore.ErrInvalidPassword):
+	case errors.Is(err, keystore.ErrInvalidPassword), errors.Is(err, container.ErrLegacyAlgorithm):
 		return audit.ResultError,
 			audit.ReasonInvalidInput
 

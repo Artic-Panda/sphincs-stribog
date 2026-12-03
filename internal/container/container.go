@@ -17,7 +17,7 @@ const (
 	TypeSignature  = 2
 	TypePrivateKey = 3
 
-	AlgorithmCode uint16 = 1
+	AlgorithmCode uint16 = 2 // V6; code 1 is reserved for V4
 
 	KeyIDSize  = 32
 	HeaderSize = 44
@@ -34,6 +34,21 @@ const (
 	MaxDocumentSize = cryptoengine.MaxMessageSize -
 		HeaderSize - len(signingDomain)
 )
+
+// ErrLegacyAlgorithm indicates a container from the V4 release.
+var ErrLegacyAlgorithm = errors.New("контейнер V4 несовместим с V6; используйте релиз V4 для старых ключей и подписей")
+
+// ValidateAlgorithm rejects legacy and unknown algorithm codes before use.
+func ValidateAlgorithm(code uint16) error {
+	switch code {
+	case AlgorithmCode:
+		return nil
+	case 1:
+		return ErrLegacyAlgorithm
+	default:
+		return errors.New("unsupported algorithm")
+	}
+}
 
 // KeyID представляет идентификатор ключевой пары.
 type KeyID [KeyIDSize]byte
@@ -152,10 +167,8 @@ func decode(
 		data[6:8],
 	)
 
-	if algorithm != AlgorithmCode {
-		return nil, id, errors.New(
-			"unsupported algorithm",
-		)
+	if err := ValidateAlgorithm(algorithm); err != nil {
+		return nil, id, err
 	}
 
 	payloadSize := binary.BigEndian.Uint32(
