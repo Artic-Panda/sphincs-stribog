@@ -22,7 +22,7 @@ import (
 )
 
 const (
-	AppName = "SPX — Стрибог · V6"
+	AppName = "SPX Стрибог — Электронная подпись"
 	AppID   = "ru.cdt.spx.v6"
 )
 
@@ -61,7 +61,7 @@ func Run() {
 	}
 	u.journalPath, u.trustPath = paths.Journal, paths.Trusted
 	w.SetContent(u.shell())
-	w.Resize(fyne.NewSize(1160, 780))
+	w.Resize(fyne.NewSize(1200, 800))
 	w.CenterOnScreen()
 	w.SetCloseIntercept(func() {
 		if u.busy {
@@ -79,23 +79,41 @@ func textLine(s string, c color.Color, size float32, bold bool) *canvas.Text {
 	return t
 }
 func note(s string) *widget.Label { l := widget.NewLabel(s); l.Wrapping = fyne.TextWrapWord; return l }
-func card(objects ...fyne.CanvasObject) fyne.CanvasObject {
-	r := canvas.NewRectangle(panel)
-	r.CornerRadius = 12
-	r.StrokeColor = border
+
+func inset(top, right, bottom, left float32, content fyne.CanvasObject) fyne.CanvasObject {
+	return container.New(layout.NewCustomPaddedLayout(top, bottom, left, right), content)
+}
+
+func surface(fill, stroke color.Color, radius float32, content fyne.CanvasObject) fyne.CanvasObject {
+	r := canvas.NewRectangle(fill)
+	r.CornerRadius = radius
+	r.StrokeColor = stroke
 	r.StrokeWidth = 1
-	return container.NewStack(r, container.NewPadded(container.NewVBox(objects...)))
+	return container.NewStack(r, content)
+}
+
+func card(objects ...fyne.CanvasObject) fyne.CanvasObject {
+	return surface(panel, border, 16, inset(16, 20, 16, 20, container.NewVBox(objects...)))
 }
 func page(title, subtitle string, items ...fyne.CanvasObject) fyne.CanvasObject {
-	all := []fyne.CanvasObject{textLine(title, fg, 25, true), note(subtitle)}
+	all := []fyne.CanvasObject{pageHeading(title, subtitle)}
 	all = append(all, items...)
-	return container.NewVScroll(container.NewPadded(container.NewVBox(all...)))
+	return container.NewVScroll(inset(24, 28, 24, 28, container.NewVBox(all...)))
 }
+
+func pageHeading(title, subtitle string) fyne.CanvasObject {
+	description := note(subtitle)
+	description.Importance = widget.LowImportance
+	return inset(0, 0, 8, 0, container.NewVBox(textLine(title, fg, 31, true), description))
+}
+
 func (u *desktopUI) shell() fyne.CanvasObject {
 	u.body = container.NewStack()
 	names := []string{"Главная", "Генерация ключей", "Подписание", "Проверка", "Доверенные ключи", "Журнал событий", "Исследование"}
 	icons := []fyne.Resource{theme.HomeIcon(), theme.AccountIcon(), theme.DocumentCreateIcon(), theme.ConfirmIcon(), theme.FolderIcon(), theme.ListIcon(), theme.InfoIcon()}
-	navItems := []fyne.CanvasObject{textLine("SPX", accent, 32, true), textLine("КРИПТОМОДУЛЬ", muted, 12, true), widget.NewSeparator()}
+	mark := surface(selected, selected, 12, inset(0, 11, 0, 11, container.NewCenter(textLine("SPX", accent, 16, true))))
+	brand := container.NewHBox(mark, container.NewVBox(textLine("Стрибог", fg, 21, true), textLine("Электронная подпись", muted, 12, false)))
+	navItems := []fyne.CanvasObject{inset(5, 0, 13, 0, brand)}
 	for i, n := range names {
 		idx := i
 		b := widget.NewButtonWithIcon(n, icons[i], func() { u.selectPage(idx) })
@@ -106,13 +124,16 @@ func (u *desktopUI) shell() fyne.CanvasObject {
 	}
 	u.pages = []fyne.CanvasObject{u.homePage(), u.keysPage(), u.signPage(), u.verifyPage(), u.trustedPage(), u.journalPage(), u.researchPage()}
 	sideBG := canvas.NewRectangle(sidebar)
-	sideBG.SetMinSize(fyne.NewSize(225, 0))
-	sideBottom := container.NewVBox(widget.NewSeparator(), textLine("ООО «ЦДТ»", muted, 13, true), textLine("Исследовательский прототип", muted, 12, false))
-	side := container.NewStack(sideBG, container.NewPadded(container.NewBorder(container.NewVBox(navItems...), sideBottom, nil, nil)))
+	sideBG.SetMinSize(fyne.NewSize(232, 0))
+	sideBottom := container.NewVBox(widget.NewSeparator(), inset(4, 4, 0, 4, textLine("ООО «ЦДТ»", muted, 13, true)))
+	sideContent := container.NewBorder(nil, sideBottom, nil, nil, container.NewVScroll(container.NewVBox(navItems...)))
+	side := container.NewStack(sideBG, inset(15, 13, 13, 13, sideContent))
 	u.status = widget.NewLabel("Готов к работе")
+	u.status.SizeName = theme.SizeNameCaptionText
 	u.progress = widget.NewProgressBarInfinite()
 	u.progress.Hide()
-	footer := container.NewStack(canvas.NewRectangle(sidebar), container.NewPadded(container.NewBorder(nil, nil, u.status, textLine("SPX  /  Prototype", muted, 12, false), u.progress)))
+	footerContent := container.NewBorder(nil, nil, u.status, textLine("SPX Стрибог · V6", muted, 12, true), u.progress)
+	footer := container.NewStack(canvas.NewRectangle(sidebar), inset(3, 16, 3, 16, footerContent))
 	u.selectPage(0)
 	return container.NewBorder(nil, footer, side, nil, u.body)
 }
@@ -149,7 +170,9 @@ func (u *desktopUI) run(label string, result *widget.Label, task func() outcome,
 		return
 	}
 	u.busy = true
+	u.status.Importance = widget.MediumImportance
 	u.status.SetText(label + "…")
+	result.Importance = widget.MediumImportance
 	result.SetText("Выполняется…")
 	for _, b := range u.actions {
 		b.Disable()
@@ -175,6 +198,8 @@ func (u *desktopUI) run(label string, result *widget.Label, task func() outcome,
 			}
 			switch {
 			case r.err != nil:
+				result.Importance = widget.DangerImportance
+				u.status.Importance = widget.DangerImportance
 				message := "Ошибка: " + r.err.Error()
 				if r.text != "" && r.keyID != "" {
 					message = r.text + "\n" + message
@@ -182,6 +207,8 @@ func (u *desktopUI) run(label string, result *widget.Label, task func() outcome,
 				result.SetText(message)
 				u.status.SetText("Ошибка операции")
 			case r.warning:
+				result.Importance = widget.WarningImportance
+				u.status.Importance = widget.WarningImportance
 				result.SetText(r.text + "\nВремя: " + elapsed.String())
 				u.status.SetText("Операция завершена с предупреждением")
 			default:
@@ -261,12 +288,33 @@ func (u *desktopUI) homePage() fyne.CanvasObject {
 	quick := func(title, description string, icon fyne.Resource, index int) fyne.CanvasObject {
 		b := widget.NewButtonWithIcon(title, icon, func() { u.selectPage(index) })
 		b.Alignment = widget.ButtonAlignLeading
+		b.Importance = widget.LowImportance
 		u.actions = append(u.actions, b)
-		return card(b, note(description))
+		detail := note(description)
+		detail.Importance = widget.LowImportance
+		return card(b, detail)
 	}
-	metric := func(name, value string) fyne.CanvasObject {
-		return container.NewVBox(textLine(name, muted, 13, false), textLine(value, fg, 23, true))
-	}
-	hero := card(textLine("SPHINCS+ Стрибог-512", accent, 22, true), note("Параллельная реализация V6 · WOTS+ и FORS (k=40, a=9)"), container.NewGridWithColumns(3, metric("Параметр n", "512 бит"), metric("Исполнители", "8"), metric("Подпись", "172 544 Б")))
-	return page("Постквантовая электронная подпись", "Программный модуль электронного документооборота ООО «ЦДТ»", hero, textLine("Основные операции", fg, 18, true), container.NewGridWithColumns(2, quick("Создать ключи", "Генерация и парольная защита", theme.AccountIcon(), 1), quick("Подписать файл", "Создание отсоединённой подписи", theme.DocumentCreateIcon(), 2), quick("Проверить подпись", "Контроль целостности документа", theme.ConfirmIcon(), 3), quick("Журнал событий", "Просмотр результатов операций", theme.ListIcon(), 5)), card(textLine("Криптографические примитивы", fg, 17, true), note("Стрибог-256 / Стрибог-512 · HMAC · PBKDF2 · Кузнечик-MGM")), note("V6: создайте новые ключи. Для ранее подписанных документов V4 используйте релиз v1.0.0. Данные двух версий разделены."), note("Экспериментальный прототип. Не является сертифицированным СКЗИ."), layout.NewSpacer())
+	sign := u.action("Подписать документ", theme.DocumentCreateIcon(), func() { u.selectPage(2) })
+	verify := widget.NewButtonWithIcon("Проверить подпись", theme.ConfirmIcon(), func() { u.selectPage(3) })
+	u.actions = append(u.actions, verify)
+	hero := surface(selected, rgb(0x385753), 20,
+		inset(27, 24, 27, 24, container.NewVBox(
+			textLine("SPHINCS+ / Стрибог-512", accent, 14, true),
+			textLine("Электронная подпись", fg, 36, true),
+			note("Создавайте отсоединённые подписи и проверяйте целостность документов."),
+			inset(10, 0, 0, 0, formActions(sign, verify)),
+		)))
+	return container.NewVScroll(inset(24, 28, 24, 28, container.NewVBox(
+		hero,
+		inset(12, 0, 0, 0, textLine("Ключи и журнал", fg, 19, true)),
+		container.NewGridWithColumns(2,
+			quick("Новая ключевая пара", "Создать открытый ключ и защитить закрытый ключ паролем.", theme.AccountIcon(), 1),
+			quick("Доверенные ключи", "Импортировать открытый ключ или просмотреть хранилище.", theme.FolderOpenIcon(), 4),
+			quick("Журнал событий", "Найти операцию и открыть её подробности.", theme.ListIcon(), 5),
+			quick("Исследование", "Посмотреть результаты измерений и параметры алгоритма.", theme.InfoIcon(), 6),
+		),
+		card(textLine("Совместимость с V4", fg, 16, true),
+			note("Для V6 создайте новую ключевую пару. Подписи V4 проверяйте в версии v1.0.0."),
+		),
+	)))
 }

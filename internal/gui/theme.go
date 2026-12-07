@@ -1,9 +1,10 @@
 package gui
 
 import (
+	"image/color"
+
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/theme"
-	"image/color"
 )
 
 func rgb(v uint32) color.Color {
@@ -11,15 +12,16 @@ func rgb(v uint32) color.Color {
 }
 
 var (
-	bg      = rgb(0x0B1120)
-	sidebar = rgb(0x111827)
-	panel   = rgb(0x172338)
-	border  = rgb(0x29364A)
-	fg      = rgb(0xF1F5F9)
-	muted   = rgb(0x94A3B8)
-	accent  = rgb(0x60A5FA)
-	green   = rgb(0x34D399)
-	red     = rgb(0xF87171)
+	bg       = rgb(0x0E1418)
+	sidebar  = rgb(0x131C21)
+	panel    = rgb(0x192429)
+	border   = rgb(0x35454B)
+	fg       = rgb(0xEFF7F5)
+	muted    = rgb(0xADC0BE)
+	accent   = rgb(0x8EE7CA)
+	selected = rgb(0x203D3A)
+	green    = rgb(0x34D399)
+	red      = rgb(0xF87171)
 )
 
 type darkTheme struct{ fyne.Theme }
@@ -39,15 +41,15 @@ func (t *darkTheme) Color(n fyne.ThemeColorName, _ fyne.ThemeVariant) color.Colo
 	case theme.ColorNameForeground:
 		return fg
 	case theme.ColorNameForegroundOnPrimary:
-		return color.White
+		return rgb(0x102723)
 	case theme.ColorNameForegroundOnError, theme.ColorNameForegroundOnSuccess, theme.ColorNameForegroundOnWarning:
 		return bg
 	case theme.ColorNamePrimary:
-		return rgb(0x2454A3)
+		return accent
 	case theme.ColorNameFocus:
 		return accent
 	case theme.ColorNameSelection:
-		return rgb(0x24446C)
+		return rgb(0x31564D)
 	case theme.ColorNameInputBackground:
 		return sidebar
 	case theme.ColorNameInputBorder, theme.ColorNameSeparator:
@@ -57,9 +59,9 @@ func (t *darkTheme) Color(n fyne.ThemeColorName, _ fyne.ThemeVariant) color.Colo
 	case theme.ColorNamePlaceHolder:
 		return muted
 	case theme.ColorNameHover:
-		return color.NRGBA{R: 96, G: 165, B: 250, A: 26}
+		return color.NRGBA{R: 142, G: 231, B: 202, A: 28}
 	case theme.ColorNamePressed:
-		return color.NRGBA{R: 96, G: 165, B: 250, A: 60}
+		return color.NRGBA{R: 142, G: 231, B: 202, A: 58}
 	case theme.ColorNameSuccess:
 		return green
 	case theme.ColorNameError:
@@ -78,7 +80,7 @@ func (t *darkTheme) Size(n fyne.ThemeSizeName) float32 {
 	case theme.SizeNameInnerPadding:
 		return 11
 	case theme.SizeNameInputRadius, theme.SizeNameSelectionRadius:
-		return 8
+		return 10
 	case theme.SizeNameText:
 		return 14
 	case theme.SizeNameCaptionText:

@@ -20,9 +20,18 @@ import (
 	"github.com/kasperdi/SPHINCSPLUS-golang/internal/truststore"
 )
 
-func resultLabel() *widget.Label { return note("Ожидание операции.") }
-func resultCard(r *widget.Label) fyne.CanvasObject {
-	return card(textLine("Результат", fg, 17, true), r)
+func resultLabel() *widget.Label {
+	l := widget.NewLabel("Здесь появится результат операции.")
+	l.Selectable = true
+	l.Wrapping = fyne.TextWrapBreak
+	return l
+}
+func resultCard(r *widget.Label, actions ...fyne.CanvasObject) fyne.CanvasObject {
+	items := []fyne.CanvasObject{textLine("Результат", fg, 17, true), r}
+	return card(append(items, actions...)...)
+}
+func formActions(buttons ...fyne.CanvasObject) fyne.CanvasObject {
+	return container.NewHBox(buttons...)
 }
 func passwordEntry() *widget.Entry {
 	p := widget.NewPasswordEntry()
@@ -116,7 +125,12 @@ func (u *desktopUI) keysPage() fyne.CanvasObject {
 			setID(o.keyID)
 		})
 	})
-	return page("Генерация ключей", "Создание новой ключевой пары с парольной защитой закрытого ключа.", card(field("Каталог", folderView), field("Имя ключевой пары", name), field("Пароль", password), field("Подтверждение пароля", confirm), note("Закрытый ключ сохраняется в зашифрованном виде. Используйте длинный уникальный пароль."), autoTrust, note("В хранилище попадёт только открытый ключ, созданный в этой операции. Для чужих ключей требуется отдельная проверка Key ID."), b), card(textLine("Результат", fg, 17, true), r, copyID))
+	return page("Генерация ключей", "Создайте открытый ключ для проверки и закрытый ключ для подписания.",
+		card(field("Каталог сохранения", folderView), field("Имя ключевой пары", name),
+			container.NewGridWithColumns(2, field("Пароль закрытого ключа", password), field("Подтверждение пароля", confirm)),
+			note("Используйте уникальный пароль длиной от 12 до 1024 байт."),
+			autoTrust, formActions(b)),
+		resultCard(r, formActions(copyID)))
 }
 func (u *desktopUI) signPage() fyne.CanvasObject {
 	doc, docView := u.fileField("Выберите документ")
@@ -145,7 +159,11 @@ func (u *desktopUI) signPage() fyne.CanvasObject {
 			})
 		}, nil)
 	})
-	return page("Подписание документа", "Формирование отсоединённой электронной подписи SPHINCS+ Стрибог-512.", card(field("Документ", docView), field("Зашифрованный закрытый ключ", keyView), field("Путь новой подписи (необязательно)", output), field("Пароль ключа", password), note("Исходный документ не изменяется. Существующие файлы не перезаписываются."), b), resultCard(r))
+	return page("Подписание документа", "Создайте отдельный файл электронной подписи для выбранного документа.",
+		card(field("Документ", docView), field("Закрытый ключ", keyView),
+			field("Пароль закрытого ключа", password), field("Путь файла подписи (необязательно)", output),
+			formActions(b)),
+		resultCard(r))
 }
 func (u *desktopUI) verifyPage() fyne.CanvasObject {
 	doc, docView := u.fileField("Выберите документ")
@@ -201,7 +219,10 @@ func (u *desktopUI) verifyPage() fyne.CanvasObject {
 			})
 		}, nil)
 	})
-	return page("Проверка подписи", "Проверка целостности документа и соответствия открытому ключу.", card(field("Документ", docView), field("Подпись (по умолчанию рядом с документом)", sigView), trusted, manualField, b), resultCard(r))
+	return page("Проверка подписи", "Убедитесь, что документ соответствует подписи и открытому ключу.",
+		card(field("Документ", docView), field("Подпись (по умолчанию рядом с документом)", sigView),
+			trusted, manualField, formActions(b)),
+		resultCard(r))
 }
 func (u *desktopUI) trustedPage() fyne.CanvasObject {
 	key, keyView := u.fileField("Выберите .spxpub")
@@ -212,7 +233,8 @@ func (u *desktopUI) trustedPage() fyne.CanvasObject {
 	r := resultLabel()
 	actual := note("Выберите файл и нажмите «Показать Key ID».")
 	copyID, setID := keyIDCopyButton()
-	list := note("Нажмите «Обновить список».")
+	list := resultLabel()
+	list.SetText("Список ещё не загружен.")
 	key.OnChanged = func(string) {
 		setID("")
 		actual.SetText("Файл изменён. Проверьте его Key ID.")
@@ -349,10 +371,11 @@ func (u *desktopUI) trustedPage() fyne.CanvasObject {
 	refresh := u.action("Обновить список", theme.ViewRefreshIcon(), refreshList)
 	u.refreshTrusted = refreshList
 	return page("Доверенные ключи", "Локальный список собственных ключей и ключей, проверенных по независимому доверенному каналу.",
-		card(textLine("Импорт открытого ключа", fg, 17, true), field("Файл открытого ключа", keyView), preview, actual, copyID,
-			field("Ожидаемый Key ID", expected), note("Сверьте Key ID файла с идентификатором, полученным от владельца по независимому доверенному каналу. Введите именно проверенный идентификатор."), imp),
-		resultCard(r), card(textLine("Список ключей", fg, 17, true), note("Каталог: "+u.trustPath), refresh, list),
-		card(textLine("Исключение из списка доверенных", fg, 17, true), remove, del))
+		card(textLine("Импорт открытого ключа", fg, 17, true), field("Файл открытого ключа", keyView),
+			formActions(preview, copyID), actual,
+			field("Ожидаемый Key ID", expected), note("Введите идентификатор, полученный от владельца по независимому доверенному каналу."), formActions(imp)),
+		resultCard(r), card(textLine("Список ключей", fg, 17, true), list, formActions(refresh)),
+		card(textLine("Исключение из списка доверенных", fg, 17, true), remove, formActions(del)))
 }
 func (u *desktopUI) researchPage() fyne.CanvasObject {
 	rows := [][]string{{"V0", "SHAKE256", "103,12"}, {"V1", "Стрибог-256", "943,78"}, {"V2", "Стрибог-512", "2034,79"}, {"V3", "WOTS+", "663,21"}, {"V4", "WOTS+ и FORS", "487,41"}, {"V5", "Оптимизация XMSS", "483,99"}}

@@ -251,14 +251,14 @@ func (u *desktopUI) journalPage() fyne.CanvasObject {
 	}
 	refreshButton := u.action("Обновить", theme.ViewRefreshIcon(), refresh)
 	u.refreshJournal = refresh
-	top := container.NewVBox(textLine("Журнал событий", fg, 25, true), note("Аудит операций · новые записи сверху · время местное"),
-		container.NewBorder(nil, nil, nil, refreshButton, status),
-		container.NewGridWithColumns(3, field("Операция", operation), field("Результат", result), field("Период", period)),
-		container.NewBorder(nil, nil, nil, reset, query), counts)
+	top := container.NewVBox(pageHeading("Журнал событий", "История операций · новые записи сверху · местное время"),
+		card(container.NewBorder(nil, nil, nil, refreshButton, status),
+			container.NewGridWithColumns(3, field("Операция", operation), field("Результат", result), field("Период", period)),
+			container.NewBorder(nil, nil, nil, reset, query), counts))
 	pager := container.NewCenter(container.NewHBox(first, prev, pageInfo, next, last))
 	bottom := container.NewVBox(container.NewBorder(nil, nil, rangeInfo, container.NewHBox(widget.NewLabel("На странице:"), pageSize), nil), pager, container.NewBorder(nil, nil, nil, details, selectionInfo), note("Хеш-цепочка выявляет несогласованные изменения, но не полный пересчёт или удаление корректного окончания."))
 	apply()
-	return container.NewPadded(container.NewBorder(top, bottom, nil, nil, container.New(logTableLayout{}, table)))
+	return inset(24, 28, 16, 28, container.NewBorder(top, bottom, nil, nil, container.New(logTableLayout{}, table)))
 }
 
 func (u *desktopUI) showLogEntry(e audit.Entry) {
